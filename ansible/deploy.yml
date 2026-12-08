@@ -1,0 +1,37 @@
+---
+- name: Deploy application on self-hosted runner
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+
+  tasks:
+    - name: Pull published application image
+      community.docker.docker_image:
+        name: "{{ app_image }}"
+        tag: "{{ app_tag }}"
+        source: pull
+        state: present
+
+    - name: Run application container
+      community.docker.docker_container:
+        name: "{{ app_container_name }}"
+        image: "{{ app_image }}:{{ app_tag }}"
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "127.0.0.1:{{ app_host_port }}:{{ app_internal_port }}"
+
+    - name: Wait for application health
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_host_port }}/health"
+        return_content: true
+        status_code: 200
+      register: app_health
+      retries: 15
+      delay: 2
+      until: >
+        (app_health.status | default(-1)) == 200 and
+        (app_health.json | default({})).get("status") == "ok"
