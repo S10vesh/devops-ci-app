@@ -9,3 +9,7 @@ CI: Pylint → pytest → Docker build → smoke-test → GHCR.
 - health endpoint: `/health`;
 - образ: `ghcr.io/S10vesh/devops-ci-app`;
 - основной workflow: `.github/workflows/ci.yml`.
+
+## Documentation
+
+- [Server setup and Ansible deployment](docs/server-setup.md)
