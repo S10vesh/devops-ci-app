@@ -1,0 +1,6 @@
+---
+app_image: "ghcr.io/s10vesh/devops-ci-app"
+app_tag: "a69bd35d3b7a4e7f58fbd820413e0f0787e79bf1"
+app_container_name: "devops-ci-app"
+app_host_port: 5000
+app_internal_port: 5000
