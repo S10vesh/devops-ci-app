@@ -133,49 +133,48 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: self-hosted
     timeout-minutes: 15
-
+    permissions:
+      contents: read
     concurrency:
-      group: production-deploy
+      group: deploy-devops-vm
       cancel-in-progress: false
-
+    env:
+      VM_HOST: 192.168.56.101
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Deploy with Ansible
+        working-directory: ansible
         env:
           ANSIBLE_CONFIG: ${{ github.workspace }}/ansible/ansible.cfg
         run: |
           set -euo pipefail
-          cd ansible
           ansible-playbook deploy.yml --extra-vars "app_tag=${GITHUB_SHA}"
 
-      - name: Verify application through Nginx
+      - name: Check through Nginx
         run: |
           set -euo pipefail
-
           ready=0
           for attempt in {1..15}; do
             if curl --fail --silent --show-error --max-time 2 \
-                http://127.0.0.1/health --output health.json; then
+                "http://${VM_HOST}/health" --output health.json; then
               ready=1
               break
             fi
             sleep 2
           done
-
           if [ "$ready" -ne 1 ]; then
             echo "::error::Application health check failed"
             exit 1
           fi
-
           cat health.json
-
-          python3 - <<'PY'
+          python3 - <<'PYTHON'
           import json
           from pathlib import Path
-
-          payload = json.loads(Path("health.json").read_text(encoding="utf-8"))
+          payload = json.loads(Path("health.json").read_text())
           assert payload == {"status": "ok"}, payload
           print("Deployment health check passed")
-          PY
+          PYTHON
